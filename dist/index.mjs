@@ -1,0 +1,102 @@
+#!/usr/bin/env node
+
+import fs from 'fs';
+import fsp from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { spawn } from 'child_process';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Resolve paths
+const TEMPLATE_DIR = path.resolve(__dirname, '../templates/default');
+
+// Basic args parsing
+const [, , projectNameArg] = process.argv;
+if (!projectNameArg) {
+    console.error('Usage: keen-project-create <project-name>');
+    process.exit(1);
+}
+
+const targetDir = path.resolve(process.cwd(), projectNameArg);
+
+async function ensureDirEmptyOrCreate(dir) {
+    try {
+        await fsp.mkdir(dir, { recursive: true });
+        const items = await fsp.readdir(dir);
+        if (items.length > 0) {
+            console.error(`Target directory is not empty: ${dir}`);
+            process.exit(1);
+        }
+    } catch (e) {
+        console.error('Failed creating target directory:', e);
+        process.exit(1);
+    }
+}
+
+async function copyDir(src, dest) {
+    await fsp.mkdir(dest, { recursive: true });
+    const entries = await fsp.readdir(src, { withFileTypes: true });
+    for (const entry of entries) {
+        const s = path.join(src, entry.name);
+        const d = path.join(dest, entry.name);
+        if (entry.isDirectory()) {
+            await copyDir(s, d);
+        } else {
+            await fsp.copyFile(s, d);
+        }
+    }
+}
+
+async function replaceInFile(filePath, replacements) {
+    const exists = fs.existsSync(filePath);
+    if (!exists) return;
+    let content = await fsp.readFile(filePath, 'utf-8');
+    for (const [from, to] of Object.entries(replacements)) {
+        content = content.replaceAll(from, to);
+    }
+    await fsp.writeFile(filePath, content);
+}
+
+// Choose package manager: npm by default
+function detectPackageManager() {
+    // You could enhance to check for pnpm/yarn existence.
+    return 'npm';
+}
+
+function runInstall(cwd, pm = 'npm') {
+    return new Promise((resolve, reject) => {
+        const args = ['install'];
+        const child = spawn(pm, args, { stdio: 'inherit', cwd, shell: process.platform === 'win32' });
+        child.on('close', code => (code === 0 ? resolve() : reject(new Error(pm + ' install failed'))));
+    });
+}
+
+(async () => {
+    console.log(`> Creating project: ${projectNameArg}`);
+    await ensureDirEmptyOrCreate(targetDir);
+
+    console.log('> Copying template…');
+    await copyDir(TEMPLATE_DIR, targetDir);
+
+    // Optional: personalize package.json
+    const pkgJsonPath = path.join(targetDir, 'package.json');
+    await replaceInFile(pkgJsonPath, {
+        __APP_NAME__: projectNameArg
+    });
+
+    // Install deps
+    const pm = detectPackageManager();
+    console.log(`> Installing dependencies with ${pm}…`);
+    await runInstall(targetDir, pm);
+
+    console.log('\n✅ Done!');
+    console.log(`\nNext steps:
+  cd ${projectNameArg}
+  ${pm} run dev
+`);
+})().catch(err => {
+    console.error(err);
+    process.exit(1);
+});

@@ -1,0 +1,29 @@
+{
+    "name": "@PaskalN/keen-project-create",
+    "description": "Project scaffolder for Keen projects",
+    "version": "1.0.1",
+    "type": "module",
+    "main": "index.js",
+    "bin": {
+        "keen-project-create": "dist/index.mjs"
+    },
+    "files": [
+        "dist/",
+        "templates/",
+        "README.md",
+        "LICENSE"
+    ],
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
+    },
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1"
+    },
+    "keywords": [],
+    "author": "Paskal Novakov",
+    "license": "ISC",
+    "dependencies": {
+        "husky": "^9.1.7",
+        "prettier": "^3.6.2"
+    }
+}
