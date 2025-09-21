@@ -11,7 +11,7 @@
     "license": "ISC",
     "description": "",
     "dependencies": {
-        "@paskaln/keen-builder": "^1.0.1",
+        "keen-builder": "^1.0.1",
         "prettier": "^3.6.2"
     }
 }
