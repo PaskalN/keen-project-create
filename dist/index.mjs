@@ -9,12 +9,31 @@ import { spawn } from 'child_process';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Basic args parsing
-const [, , projectNameArg, projectType] = process.argv;
+const rawArgs = process.argv.slice(2);
+
+// grab --type=... or --type ...
+let typeFromFlag;
+for (let i = 0; i < rawArgs.length; i++) {
+    if (rawArgs[i].startsWith('--type=')) {
+        typeFromFlag = rawArgs[i].split('=')[1];
+        break;
+    }
+    if (rawArgs[i] === '--type' && rawArgs[i + 1]) {
+        typeFromFlag = rawArgs[i + 1];
+        break;
+    }
+}
+
+const positional = rawArgs.filter(a => !a.startsWith('-'));
+const projectNameArg = positional[0];
+const positionalType = positional[1];
+
 if (!projectNameArg) {
     console.error('Usage: keen-project-create <project-name>');
     process.exit(1);
 }
+
+const projectType = (typeFromFlag || positionalType || '').toLowerCase();
 
 // Resolve paths
 const TEMPLATE_DEFAULT = path.resolve(__dirname, '../templates/default');
