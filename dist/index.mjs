@@ -9,15 +9,18 @@ import { spawn } from 'child_process';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Resolve paths
-const TEMPLATE_DIR = path.resolve(__dirname, '../templates/default');
-
 // Basic args parsing
-const [, , projectNameArg] = process.argv;
+const [, , projectNameArg, projectType] = process.argv;
 if (!projectNameArg) {
     console.error('Usage: keen-project-create <project-name>');
     process.exit(1);
 }
+
+// Resolve paths
+const TEMPLATE_DEFAULT = path.resolve(__dirname, '../templates/default');
+const TEMPLATE_VSCODE = path.resolve(__dirname, '../templates/vscode');
+
+const TEMPLATE_DIR = projectType === 'vscode' ? TEMPLATE_VSCODE : TEMPLATE_DEFAULT;
 
 const targetDir = path.resolve(process.cwd(), projectNameArg);
 
